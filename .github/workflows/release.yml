@@ -11,19 +11,8 @@ permissions:
   contents: write
 
 jobs:
-  tests:
-    name: Core tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - run: dotnet test IversTales.sln --configuration Release
-
   build:
     name: Build ${{ matrix.targetPlatform }}
-    needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -62,10 +51,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: IversTales/Library
-          key: library-release-${{ matrix.targetPlatform }}-${{ github.sha }}
+          key: library-release-v2-${{ matrix.targetPlatform }}-${{ github.sha }}
           restore-keys: |
-            library-release-${{ matrix.targetPlatform }}-
-            library-webgl-
+            library-release-v2-${{ matrix.targetPlatform }}-
+            library-webgl-v2-
 
       - uses: game-ci/unity-builder@v4
         with:

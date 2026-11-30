@@ -34,7 +34,7 @@ function sceneReady(page, scene) {
   });
 }
 
-test('the WebGL build boots, shows the main menu and starts level 1', async ({ page }) => {
+test('the WebGL build boots, shows the main menu and starts the first level', async ({ page }) => {
   fs.mkdirSync(SCREENSHOTS, { recursive: true });
 
   // Keep a handle on the Unity instance created by the page template: wrap
@@ -59,10 +59,8 @@ test('the WebGL build boots, shows the main menu and starts level 1', async ({ p
     }
   });
 
-  // graphics=low (BrowserBuildAdjustments.cs) halves the render scale and turns
-  // shadows off: the runner has no GPU and renders WebGL in software.
-  const menuReady = sceneReady(page, 'MainMenu');
-  await page.goto('/index.html?graphics=low');
+  const menuReady = sceneReady(page, 'MainMenu New UI');
+  await page.goto('/index.html');
   await menuReady;
 
   const canvas = page.locator('#unity-canvas');
@@ -72,14 +70,16 @@ test('the WebGL build boots, shows the main menu and starts level 1', async ({ p
   const menu = await canvas.screenshot({ path: path.join(SCREENSHOTS, 'main-menu.png') });
   expect(distinctColours(menu), 'main menu should not be a blank canvas').toBeGreaterThan(40);
 
-  // Same call the Play button makes (MainMenuManager.Play on UI_MainMenu_Manager).
+  // Same call the Play button makes (MainMenuManager.Play on UI_MainMenu_Manager),
+  // which loads build scene 1 (TestingLevel, the first level).
   await page.waitForFunction(() => !!window.unityInstance, null, { timeout: 30 * 1000 });
-  const levelReady = sceneReady(page, 'Level1');
+  const levelReady = sceneReady(page, 'TestingLevel');
   await page.evaluate(() => window.unityInstance.SendMessage('UI_MainMenu_Manager', 'Play'));
   await levelReady;
 
-  // Software rendering draws the 3D level at a few frames per second at best, so
-  // keep taking screenshots until a rendered frame shows up.
+  // The runner has no GPU: Chromium renders WebGL in software and draws the 3D
+  // level at well under one frame per second, so keep taking screenshots until a
+  // rendered frame shows up.
   let levelColours = 0;
   let levelBlack = 1;
   const deadline = Date.now() + 5 * 60 * 1000;
@@ -91,7 +91,6 @@ test('the WebGL build boots, shows the main menu and starts level 1', async ({ p
     if (levelColours > 40 && levelBlack < 0.97) break;
   }
   expect(levelColours, 'level 1 should render').toBeGreaterThan(40);
-  // Regression: the fade-from-black used to freeze when the intro screen paused the game.
   expect(levelBlack, 'level 1 should not be (almost) a black screen').toBeLessThan(0.97);
 
   expect(errors, errors.join('\n')).toEqual([]);

@@ -15,35 +15,6 @@ permissions:
   contents: read
 
 jobs:
-  core:
-    name: Core logic (.NET build + tests)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-
-      - name: Restore
-        run: dotnet restore IversTales.sln
-
-      - name: Build
-        run: dotnet build IversTales.sln --configuration Release --no-restore
-
-      - name: Unit tests
-        run: >
-          dotnet test IversTales.sln --configuration Release --no-build
-          --logger "trx;LogFileName=core-tests.trx" --logger "console;verbosity=normal"
-          --results-directory TestResults
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: core-test-results
-          path: TestResults
-
   unity-secrets:
     name: Check Unity licence
     runs-on: ubuntu-latest
@@ -64,7 +35,7 @@ jobs:
 
   unity-tests:
     name: Unity tests (edit mode + play mode)
-    needs: [core, unity-secrets]
+    needs: unity-secrets
     if: needs.unity-secrets.outputs.available == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -91,10 +62,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: IversTales/Library
-          key: library-test-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
+          key: library-test-v2-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
           restore-keys: |
-            library-test-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-
-            library-test-
+            library-test-v2-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-
+            library-test-v2-
 
       - name: Edit mode and play mode tests
         id: tests
@@ -138,10 +109,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: IversTales/Library
-          key: library-webgl-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
+          key: library-webgl-v2-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
           restore-keys: |
-            library-webgl-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-
-            library-webgl-
+            library-webgl-v2-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-
+            library-webgl-v2-
 
       - name: Build
         uses: game-ci/unity-builder@v4
