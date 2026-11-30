@@ -48,8 +48,10 @@ test('the WebGL build boots, shows the main menu and starts level 1', async ({ p
     }
   });
 
+  // graphics=low (BrowserBuildAdjustments.cs) halves the render scale and turns
+  // shadows off: the runner has no GPU and renders WebGL in software.
   const menuReady = sceneReady(page, 'MainMenu');
-  await page.goto('/index.html');
+  await page.goto('/index.html?graphics=low');
   await menuReady;
 
   const canvas = page.locator('#unity-canvas');
@@ -64,10 +66,18 @@ test('the WebGL build boots, shows the main menu and starts level 1', async ({ p
   const levelReady = sceneReady(page, 'Level1');
   await page.evaluate(() => window.unityInstance.SendMessage('UI_MainMenu_Manager', 'Play'));
   await levelReady;
-  await page.waitForTimeout(8000);
 
-  const level = await canvas.screenshot({ path: path.join(SCREENSHOTS, 'level-1.png') });
-  expect(distinctColours(level), 'level 1 should render').toBeGreaterThan(40);
+  // Software rendering draws the 3D level at a few frames per second at best, so
+  // keep taking screenshots until a rendered frame shows up.
+  let levelColours = 0;
+  const deadline = Date.now() + 5 * 60 * 1000;
+  while (Date.now() < deadline) {
+    await page.waitForTimeout(5000);
+    const level = await canvas.screenshot({ path: path.join(SCREENSHOTS, 'level-1.png'), timeout: 3 * 60 * 1000 });
+    levelColours = distinctColours(level);
+    if (levelColours > 40) break;
+  }
+  expect(levelColours, 'level 1 should render').toBeGreaterThan(40);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });

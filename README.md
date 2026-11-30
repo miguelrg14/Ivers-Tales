@@ -11,6 +11,7 @@ gem for her owner, using a hammer, a dash and three elemental spells to solve pu
 and defeat enemies and bosses.
 
 - ▶️ **Play in the browser:** <https://miguelrg14.github.io/Ivers-Tales/> (WebGL, desktop browser with keyboard and mouse)
+  — on a slow computer, open <https://miguelrg14.github.io/Ivers-Tales/?graphics=low> (half render scale, no shadows)
 - 💾 **Windows build:** [Releases](https://github.com/miguelrg14/Ivers-Tales/releases) · [itch.io](https://iguanago.itch.io/ivers-tales)
 - 🎬 **Trailer:** <https://www.youtube.com/watch?v=PyGUNLEBmyA>
 
@@ -145,6 +146,7 @@ call the core and show the result.
 | `OcclusionTracker<T>` | `ObjectFader` | Which walls start/stop blocking the camera each frame |
 | `SoundRegistry<TKey,TClip>` | `AudioManager` | Sound lookup with duplicate detection |
 | `GameScenes` | menus, level exits | Scene names and level order |
+| `UrlQuery` | `BrowserBuildAdjustments` | Reads the `?graphics=low` flag of the WebGL page |
 | `Cooldown` | `PlayerSkills` | Fire spell cooldown |
 
 **Options menu.** Each tab has its own manager. Controls are wired from code
@@ -168,7 +170,7 @@ agents with movement prediction for ranged enemies, and a hierarchical state mac
 | Core unit tests (xUnit, 85 cases) | `tests/IversTales.Core.Tests` | Volume conversion and persistence, graphics settings, pause menu transitions, player health, occlusion tracking, sound registry, scene flow, cooldown |
 | Edit mode (Unity) | `Assets/_Project/Tests/EditMode` | Build settings contain the four scenes; no missing scripts in scenes or prefabs; mixers expose the volume parameters |
 | Play mode (Unity) | `Assets/_Project/Tests/PlayMode` | Every scene loads and runs for two seconds without errors; saved volume is applied when the menu loads; the scene-ready message the browser test waits for is logged |
-| Browser (Playwright) | `e2e/tests/smoke.spec.js` | The WebGL build loads in headless Chromium, renders the main menu, starts level 1 and logs no errors |
+| Browser (Playwright) | `e2e/tests/smoke.spec.js` | The WebGL build loads in headless Chromium (software rendering, `?graphics=low`), renders the main menu, starts and renders level 1 and logs no errors |
 
 Several tests are regression tests for bugs found in the original build (see below).
 
