@@ -167,7 +167,7 @@ agents with movement prediction for ranged enemies, and a hierarchical state mac
 
 | Suite | Where | What it checks |
 |---|---|---|
-| Core unit tests (xUnit, 85 cases) | `tests/IversTales.Core.Tests` | Volume conversion and persistence, graphics settings, pause menu transitions, player health, occlusion tracking, sound registry, scene flow, cooldown |
+| Core unit tests (xUnit, 94 cases) | `tests/IversTales.Core.Tests` | Volume conversion and persistence, graphics settings, pause menu transitions, player health, occlusion tracking, sound registry, scene flow, cooldown, page URL flags |
 | Edit mode (Unity) | `Assets/_Project/Tests/EditMode` | Build settings contain the four scenes; no missing scripts in scenes or prefabs; mixers expose the volume parameters |
 | Play mode (Unity) | `Assets/_Project/Tests/PlayMode` | Every scene loads and runs for two seconds without errors; saved volume is applied when the menu loads; the scene-ready message the browser test waits for is logged |
 | Browser (Playwright) | `e2e/tests/smoke.spec.js` | The WebGL build loads in headless Chromium (software rendering, `?graphics=low`), renders the main menu, starts and renders level 1 and logs no errors |
