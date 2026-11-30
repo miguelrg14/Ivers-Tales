@@ -23,14 +23,18 @@ public class SpawnEffect : MonoBehaviour
         shaderProperty = Shader.PropertyToID("_cutoff");
         _renderer = GetComponentInChildren<Renderer>();
         ps = GetComponentInChildren<ParticleSystem>();
-        ps.Stop();
-        var main = ps.main;
-        main.duration = spawnEffectTime;
+        // Some enemy instances have no particle system child: keep working without it.
+        if (ps != null)
+        {
+            ps.Stop();
+            var main = ps.main;
+            main.duration = spawnEffectTime;
+        }
     }
     public void StartDissableDeadEffect(GameObject go)
     {
         this.gameObject.GetComponent<Collider>().enabled = false;
-        ps.Play();
+        if (ps != null) ps.Play();
         enableEffect = true;
         gameObjectToDesactivate = go;
 
@@ -54,9 +58,12 @@ public class SpawnEffect : MonoBehaviour
 
 
             // Iterar a través de todos los materiales del Renderer y aplicar el efecto disolver
-            foreach (Material material in _renderer.materials)
+            if (_renderer != null)
             {
-                material.SetFloat(shaderProperty, fadeIn.Evaluate(Mathf.InverseLerp(0, spawnEffectTime, timer)));
+                foreach (Material material in _renderer.materials)
+                {
+                    material.SetFloat(shaderProperty, fadeIn.Evaluate(Mathf.InverseLerp(0, spawnEffectTime, timer)));
+                }
             }
 
         }
@@ -64,7 +71,7 @@ public class SpawnEffect : MonoBehaviour
         {
             //DesactiveMesh();
             //material.SetFloat(shaderProperty,0);
-            if (!ps.IsAlive()) 
+            if (ps == null || !ps.IsAlive()) 
             {
                 enableDesactivateGO = false;
                 if (gameObjectToDesactivate != null)
