@@ -96,5 +96,32 @@ namespace IversTales.Tests
         // GDTFadeEffect lives in Assembly-CSharp, which test assemblies cannot reference.
         static IEnumerable<MonoBehaviour> FindFades() =>
             Object.FindObjectsOfType<MonoBehaviour>(true).Where(b => b.GetType().Name == "GDTFadeEffect");
+
+        static readonly object[] IntroScreens =
+        {
+            new object[] { GameScenes.Level1, "DisclaimerScreen" },
+            new object[] { GameScenes.Level2, "GainedNewSpellScreen" },
+        };
+
+        [UnityTest]
+        [TestCaseSource(nameof(IntroScreens))]
+        public IEnumerator Level_IntroScreenIsVisibleWhileTheGameIsPaused(string scene, string introScreen)
+        {
+            yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
+
+            // The intro pauses the game shortly after the level starts.
+            float end = Time.realtimeSinceStartup + 10f;
+            while (Time.timeScale > 0f && Time.realtimeSinceStartup < end)
+                yield return null;
+            Assert.AreEqual(0f, Time.timeScale, $"{scene} should pause on its intro screen");
+
+            // The player can only leave the pause through that screen, so it must be visible
+            // (it used to be hidden together with its parent HUD canvas, freezing the game).
+            var screen = SceneManager.GetActiveScene().GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+                .FirstOrDefault(t => t.name == introScreen);
+            Assert.IsNotNull(screen, $"{introScreen} not found in {scene}");
+            Assert.IsTrue(screen.gameObject.activeInHierarchy, $"{introScreen} is not visible while the game is paused");
+        }
     }
 }

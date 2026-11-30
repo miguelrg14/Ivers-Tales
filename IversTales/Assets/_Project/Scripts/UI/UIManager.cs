@@ -115,7 +115,9 @@ public class UIManager : MonoBehaviour
         Time.timeScale = menu.TimeScale;
         Cursor.visible = menu.IsPaused;
 
-        SetActive(hudCanvas, state == PauseMenuState.Playing);
+        // The intro screens live inside the HUD canvas (CANVAS/Ingame/PopUps), so the
+        // HUD must stay active while they are shown, as in the original game.
+        SetActive(hudCanvas, state == PauseMenuState.Playing || menu.IsShowingIntro);
         SetActive(pauseCanvas, state == PauseMenuState.Paused || state == PauseMenuState.Options);
         SetActive(pauseMainCanvas, state == PauseMenuState.Paused);
         SetActive(optionsCanvas, state == PauseMenuState.Options);
