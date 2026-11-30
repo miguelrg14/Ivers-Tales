@@ -119,5 +119,20 @@ namespace IversTales.Tests
             Assert.IsNotNull(screen, $"{introScreen} not found in {scene}");
             Assert.IsTrue(screen.gameObject.activeInHierarchy, $"{introScreen} is not visible while the game is paused");
         }
+
+        [UnityTest]
+        public IEnumerator LightSpell_CanTargetEveryPlatformOfTheLevel([ValueSource(nameof(Levels))] string scene)
+        {
+            yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
+            yield return null; // let Start run
+
+            // PlayerSkills.LightSkill calls Activate on every HiddenPlatform in range,
+            // including the disabled ones on regular platforms (it used to throw there).
+            var platforms = Object.FindObjectsOfType<MonoBehaviour>(true)
+                .Where(b => b.GetType().Name == "HiddenPlatform").ToList();
+            Assert.IsNotEmpty(platforms, $"{scene} should have platforms that react to the light spell");
+            foreach (var platform in platforms)
+                platform.GetType().GetMethod("Activate").Invoke(platform, null);
+        }
     }
 }

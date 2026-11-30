@@ -26,10 +26,24 @@ public class HiddenPlatform : MonoBehaviour
 
     void Start()
     {
-        rend = GetComponentInChildren<Renderer>();
-        materials = rend.materials; // instanced once, reused by the effect
+        if (!EnsureRenderer()) return;
         initiallyVisible = rend.enabled;
         rend.enabled = false;
+    }
+
+    /// <summary>Finds the renderer and instances its materials once. False if the platform has no renderer.</summary>
+    bool EnsureRenderer()
+    {
+        if (rend != null) return true;
+        rend = GetComponentInChildren<Renderer>(true);
+        if (rend == null)
+        {
+            Debug.LogWarning($"{nameof(HiddenPlatform)} on '{name}' has no Renderer in its children; the light spell will ignore it.", this);
+            enabled = false;
+            return false;
+        }
+        materials = rend.materials; // instanced once, reused by the effect
+        return true;
     }
 
     void Update()
@@ -64,7 +78,8 @@ public class HiddenPlatform : MonoBehaviour
     /// <summary>Called by the light spell. Ignored while the player is standing on the platform.</summary>
     public void Activate()
     {
-        if (isPlayerOnPlatform) return;
+        // A disabled component never ran Start (and would not animate), so it ignores the spell.
+        if (!isActiveAndEnabled || isPlayerOnPlatform || !EnsureRenderer()) return;
         effectRunning = true;
         rend.enabled = true;
         dissolve = appearing ? 1f : 0f;
@@ -72,6 +87,6 @@ public class HiddenPlatform : MonoBehaviour
 
     public void RestoreInitialState()
     {
-        if (!isPlayerOnPlatform) rend.enabled = initiallyVisible;
+        if (!isPlayerOnPlatform && rend != null) rend.enabled = initiallyVisible;
     }
 }
