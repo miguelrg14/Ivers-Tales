@@ -97,16 +97,12 @@ namespace IversTales.Tests
         static IEnumerable<MonoBehaviour> FindFades() =>
             Object.FindObjectsOfType<MonoBehaviour>(true).Where(b => b.GetType().Name == "GDTFadeEffect");
 
-        static readonly object[] IntroScreens =
-        {
-            new object[] { GameScenes.Level1, "DisclaimerScreen" },
-            new object[] { GameScenes.Level2, "GainedNewSpellScreen" },
-        };
+        static readonly string[] Levels = { GameScenes.Level1, GameScenes.Level2 };
 
         [UnityTest]
-        [TestCaseSource(nameof(IntroScreens))]
-        public IEnumerator Level_IntroScreenIsVisibleWhileTheGameIsPaused(string scene, string introScreen)
+        public IEnumerator Level_IntroScreenIsVisibleWhileTheGameIsPaused([ValueSource(nameof(Levels))] string scene)
         {
+            string introScreen = GameScenes.StartsWithNewSpellScreen(scene) ? "GainedNewSpellScreen" : "DisclaimerScreen";
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
 
             // The intro pauses the game shortly after the level starts.
