@@ -1,182 +1,112 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// Fades a full-screen <see cref="Image"/> between two colours (used for the
+/// fade-from-black when a scene starts).
+/// The fade runs on unscaled time: the level's intro screens pause the game
+/// (Time.timeScale = 0) shortly after loading, and a fade driven by scaled time
+/// would freeze there and leave the screen black.
+/// </summary>
+[RequireComponent(typeof(Image))]
 public class GDTFadeEffect : MonoBehaviour
 {
     public bool playOnAwake = true;
     public Color firstColor;
     public Color lastColor;
+    [Tooltip("Duration of one fade, in seconds (unscaled time).")]
     public float timeEffect;
     public float initialDelay;
-    public bool firstToLast=true;
+    public bool firstToLast = true;
     public bool pingPong;
     public float pingPongDelay;
-    public bool disableWhenFinish=true;
+    public bool disableWhenFinish = true;
     public float disableDelay;
-    private float speed;
-    private Image blackImage;
-    private float currentValue;
-    private bool performEffect=false;
-    private bool finished = false;
-    private bool halfCycle;
-    private bool goingToLast;
+
+    Image image;
+    float currentValue;
+    bool performEffect;
+    bool finished;
+    bool halfCycle;
+    bool goingToLast;
+    bool waitingHalfCycle;
+
     void OnEnable()
     {
         halfCycle = false;
-        speed = 1 / timeEffect;
+        waitingHalfCycle = false;
+        finished = false;
         goingToLast = firstToLast;
-        if (blackImage == null)
-        {
-            blackImage = GetComponent<Image>();
-        }
-        if (firstToLast)
-        {
-            currentValue = 0f;
-            blackImage.color = firstColor;
-        }
-        else
-        {
-            currentValue = 1f;
-            blackImage.color = lastColor;
-        }
-        if (playOnAwake)
-        {
-            if (!performEffect)
-            {
-                Invoke("StartEffect", initialDelay);
-            }
-        }
+        if (image == null) image = GetComponent<Image>();
 
+        currentValue = firstToLast ? 0f : 1f;
+        image.color = firstToLast ? firstColor : lastColor;
+
+        if (playOnAwake && !performEffect)
+            StartCoroutine(AfterRealtime(initialDelay, StartEffect));
     }
 
-    void FixedUpdate()
+    void Update()
     {
-        if (performEffect)
+        if (!performEffect || waitingHalfCycle) return;
+
+        bool reachedEnd = Step(Time.unscaledDeltaTime);
+        image.color = Color.Lerp(firstColor, lastColor, currentValue);
+        if (!reachedEnd) return;
+
+        if (pingPong && !halfCycle)
         {
-            if (pingPong)
-            {
-                if (!halfCycle)
-                {
-                    if (goingToLast)
-                    {
-                        if (PerformFadeIn())
-                        {
-                            Invoke("HalfCycleDelay", pingPongDelay);
-                        }
-                    }
-                    else
-                    {
-                        if (PerformFadeOut())
-                        {
-                            Invoke("HalfCycleDelay", pingPongDelay);
-                        }
-                    }
-                }
-                else
-                {
-                    if (goingToLast)
-                    {
-                        if (PerformFadeIn())
-                        {
-                            performEffect = false;
-                            finished = true;
-                        }
-                    }
-                    else
-                    {
-                        if (PerformFadeOut())
-                        {
-                            finished = true;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                if (goingToLast)
-                {
-                    if (PerformFadeIn())
-                    {
-                        finished = true;
-                    }
-
-                }
-                else
-                {
-                    if (PerformFadeOut())
-                    {
-                        finished = true;
-                    }
-                }
-            }
-
-            blackImage.color = Color.Lerp(firstColor, lastColor, currentValue);
-            if (finished)
-            {
-                performEffect = false;
-                if (disableWhenFinish)
-                {
-                    Invoke("Disable", disableDelay);
-                }
-            }
+            // First half done: wait, then fade back the other way.
+            waitingHalfCycle = true;
+            StartCoroutine(AfterRealtime(pingPongDelay, HalfCycleDelay));
+            return;
         }
 
+        performEffect = false;
+        finished = true;
+        if (disableWhenFinish)
+            StartCoroutine(AfterRealtime(disableDelay, Disable));
     }
 
-    private bool PerformFadeIn()
+    /// <summary>Advances the fade; returns true when it reaches its target.</summary>
+    bool Step(float deltaTime)
     {
-        if (currentValue != 1f)
+        // timeEffect <= 0 means an instant fade.
+        float delta = timeEffect > 0f ? deltaTime / timeEffect : 1f;
+        if (goingToLast)
         {
-            currentValue += speed * Time.deltaTime;
-            if (currentValue > 1f)
-            {
-                currentValue = 1f;
-                return true;
-            }
+            currentValue = Mathf.Min(1f, currentValue + delta);
+            return currentValue >= 1f;
         }
-        return false;
+        currentValue = Mathf.Max(0f, currentValue - delta);
+        return currentValue <= 0f;
     }
 
-    private bool PerformFadeOut()
+    static IEnumerator AfterRealtime(float seconds, System.Action action)
     {
-        if (currentValue != 0f)
-        {
-            currentValue -= speed * Time.deltaTime;
-            if (currentValue < 0f)
-            {
-                currentValue = 0f;
-                return true;
-            }
-        }
-        return false;
+        if (seconds > 0f) yield return new WaitForSecondsRealtime(seconds);
+        else yield return null;
+        action();
     }
 
-    private void Disable()
-    {
-        gameObject.SetActive(false);
+    void Disable() => gameObject.SetActive(false);
 
-    }
-
-    private void HalfCycleDelay()
+    void HalfCycleDelay()
     {
         halfCycle = true;
+        waitingHalfCycle = false;
         goingToLast = !goingToLast;
     }
 
-    public bool HasFinished()
-    {
-        return performEffect;
-    }
+    /// <summary>True once the whole effect (including the ping-pong half) has finished.</summary>
+    public bool HasFinished() => finished;
 
-    public bool IsPingPongInHalfCycle()
-    {
-        return halfCycle;
-    }
+    public bool IsPingPongInHalfCycle() => halfCycle;
 
     public void StartEffect()
     {
         performEffect = true;
         finished = false;
     }
-
 }

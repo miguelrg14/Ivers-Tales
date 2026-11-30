@@ -66,7 +66,10 @@ public class UIManager : MonoBehaviour
 
     IEnumerator ShowIntroAfterDelay(bool isNewSpellLevel)
     {
-        yield return new WaitForSecondsRealtime(introDelay);
+        // Game time, not real time: the first frames of a level are slow (asset
+        // upload, shader compilation; very noticeable in the browser) and the intro
+        // must not pause the game before the level has actually run for a moment.
+        yield return new WaitForSeconds(introDelay);
         if (menu.State == PauseMenuState.Playing)
             menu.ShowIntro(isNewSpellLevel);
     }

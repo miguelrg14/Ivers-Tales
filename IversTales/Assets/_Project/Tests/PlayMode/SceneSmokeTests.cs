@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using IversTales.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -65,5 +67,34 @@ namespace IversTales.Tests
             }
             Assert.Greater(quitButtons, 0, "BrowserBuildAdjustments hides buttons whose OnClick calls Quit.");
         }
+
+        [TearDown]
+        public void RestoreTimeScale() => Time.timeScale = 1f;
+
+        [UnityTest]
+        public IEnumerator SceneFadeIn_FinishesEvenWhenTheGameIsPaused([ValueSource(nameof(Scenes))] string scene)
+        {
+            yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
+
+            // The level intro screens pause the game right after loading; the
+            // fade-from-black must still finish (it used to freeze, leaving a black screen).
+            Time.timeScale = 0f;
+            float end = Time.realtimeSinceStartup + 2f;
+            while (Time.realtimeSinceStartup < end)
+                yield return null;
+
+            var fades = FindFades().ToList();
+            Assert.IsNotEmpty(fades, $"{scene} should start with a fade-in");
+            foreach (var fade in fades)
+            {
+                var image = fade.GetComponent<UnityEngine.UI.Image>();
+                bool cleared = !fade.gameObject.activeInHierarchy || image.color.a < 0.05f;
+                Assert.IsTrue(cleared, $"{fade.name} still covers the screen (alpha {image.color.a:F2}) while the game is paused");
+            }
+        }
+
+        // GDTFadeEffect lives in Assembly-CSharp, which test assemblies cannot reference.
+        static IEnumerable<MonoBehaviour> FindFades() =>
+            Object.FindObjectsOfType<MonoBehaviour>(true).Where(b => b.GetType().Name == "GDTFadeEffect");
     }
 }

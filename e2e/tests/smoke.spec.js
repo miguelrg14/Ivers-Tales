@@ -15,6 +15,17 @@ function distinctColours(pngBuffer) {
   return colours.size;
 }
 
+/** Share of (sampled) pixels that are practically black. */
+function blackShare(pngBuffer) {
+  const png = PNG.sync.read(pngBuffer);
+  let black = 0, total = 0;
+  for (let i = 0; i < png.data.length; i += 4 * 7) {
+    total++;
+    if (png.data[i] < 12 && png.data[i + 1] < 12 && png.data[i + 2] < 12) black++;
+  }
+  return black / total;
+}
+
 /** Resolves when the game logs "[IversTales] Scene ready: <scene>" (see SceneReadyLogger.cs). */
 function sceneReady(page, scene) {
   return page.waitForEvent('console', {
@@ -70,14 +81,18 @@ test('the WebGL build boots, shows the main menu and starts level 1', async ({ p
   // Software rendering draws the 3D level at a few frames per second at best, so
   // keep taking screenshots until a rendered frame shows up.
   let levelColours = 0;
+  let levelBlack = 1;
   const deadline = Date.now() + 5 * 60 * 1000;
   while (Date.now() < deadline) {
     await page.waitForTimeout(5000);
     const level = await canvas.screenshot({ path: path.join(SCREENSHOTS, 'level-1.png'), timeout: 3 * 60 * 1000 });
     levelColours = distinctColours(level);
-    if (levelColours > 40) break;
+    levelBlack = blackShare(level);
+    if (levelColours > 40 && levelBlack < 0.97) break;
   }
   expect(levelColours, 'level 1 should render').toBeGreaterThan(40);
+  // Regression: the fade-from-black used to freeze when the intro screen paused the game.
+  expect(levelBlack, 'level 1 should not be (almost) a black screen').toBeLessThan(0.97);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
