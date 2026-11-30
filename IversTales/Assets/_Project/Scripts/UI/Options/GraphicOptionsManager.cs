@@ -99,7 +99,7 @@ public class GraphicOptionsManager : MonoBehaviour
     public void SetFpsLimit(int value)
     {
         PlayerPrefs.SetInt(GraphicsSettingsLogic.FpsLimitKey, value);
-        Application.targetFrameRate = GraphicsSettingsLogic.ClampFrameRate(value);
+        ApplyFrameRate(value);
         SetLabel(fpsLimitSlider, value.ToString());
     }
 
@@ -149,7 +149,18 @@ public class GraphicOptionsManager : MonoBehaviour
 
         int fps = PlayerPrefs.GetInt(GraphicsSettingsLogic.FpsLimitKey, DefaultFpsLimit);
         SetSlider(fpsLimitSlider, fps, fps.ToString());
+        ApplyFrameRate(fps);
+    }
+
+    static void ApplyFrameRate(int fps)
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // In a browser the game must follow requestAnimationFrame (-1); any other
+        // value makes Unity schedule frames with setTimeout, which stutters.
+        Application.targetFrameRate = -1;
+#else
         Application.targetFrameRate = GraphicsSettingsLogic.ClampFrameRate(fps);
+#endif
     }
 
     void BuildResolutionOptions()

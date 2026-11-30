@@ -3,6 +3,7 @@
     "rootNamespace": "IversTales.Tests",
     "references": [
         "UnityEngine.TestRunner",
+        "UnityEngine.UI",
         "IversTales.Core"
     ],
     "includePlatforms": [],

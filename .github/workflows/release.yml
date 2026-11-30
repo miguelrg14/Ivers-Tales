@@ -1,8 +1,8 @@
 name: Release
 
-# Push a tag such as v1.0.0 to build the game for Windows and publish it as a
-# GitHub release. Requires the UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD
-# repository secrets (see README).
+# Push a tag such as v1.1.0 to build the game for Windows and WebGL and publish
+# both as a GitHub release. Requires the UNITY_LICENSE, UNITY_EMAIL and
+# UNITY_PASSWORD repository secrets (see README).
 on:
   push:
     tags: ["v*"]
@@ -22,9 +22,15 @@ jobs:
       - run: dotnet test IversTales.sln --configuration Release
 
   build:
-    name: Windows build
+    name: Build ${{ matrix.targetPlatform }}
     needs: tests
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 1 # a Unity Personal licence allows a limited number of activations
+      matrix:
+        targetPlatform: [StandaloneWindows64, WebGL]
     env:
       UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -37,29 +43,65 @@ jobs:
             exit 1
           fi
 
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+
       - uses: actions/checkout@v4
+
+      - name: Version from tag
+        id: version
+        run: echo "number=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
       - name: Cache Unity Library
         uses: actions/cache@v4
         with:
           path: IversTales/Library
-          key: library-${{ hashFiles('IversTales/Assets/**', 'IversTales/Packages/**', 'IversTales/ProjectSettings/**') }}
-          restore-keys: library-
+          key: library-release-${{ matrix.targetPlatform }}-${{ github.sha }}
+          restore-keys: |
+            library-release-${{ matrix.targetPlatform }}-
+            library-webgl-
 
       - uses: game-ci/unity-builder@v4
         with:
           projectPath: IversTales
-          targetPlatform: StandaloneWindows64
+          targetPlatform: ${{ matrix.targetPlatform }}
           buildName: IversTales
-          versioning: Tag
+          buildsPath: build
+          versioning: Custom
+          version: ${{ steps.version.outputs.number }}
 
       - name: Package
         run: |
-          cd build/StandaloneWindows64
-          zip -qr "../../IversTales-${GITHUB_REF_NAME}-windows.zip" .
+          mkdir -p dist
+          if [ "${{ matrix.targetPlatform }}" = "WebGL" ]; then
+            (cd build/WebGL/IversTales && zip -qr "$GITHUB_WORKSPACE/dist/IversTales-${GITHUB_REF_NAME}-webgl.zip" .)
+          else
+            (cd build/StandaloneWindows64 && zip -qr "$GITHUB_WORKSPACE/dist/IversTales-${GITHUB_REF_NAME}-windows.zip" .)
+          fi
 
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          files: IversTales-${{ github.ref_name }}-windows.zip
+          name: release-${{ matrix.targetPlatform }}
+          path: dist/*
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
           generate_release_notes: true

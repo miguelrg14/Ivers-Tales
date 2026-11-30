@@ -41,5 +41,29 @@ namespace IversTales.Tests
             Assert.AreEqual(0.5f, AudioListener.volume, 0.001f);
             PlayerPrefs.DeleteKey(VolumeSettings.KeyFor(VolumeChannel.Master));
         }
+
+        [UnityTest]
+        public IEnumerator SceneReady_IsLoggedWhenTheSceneStarts()
+        {
+            // The browser smoke test (e2e/) waits for this exact message.
+            LogAssert.Expect(LogType.Log, "[IversTales] Scene ready: " + GameScenes.MainMenu);
+            yield return SceneManager.LoadSceneAsync(GameScenes.MainMenu, LoadSceneMode.Single);
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator MainMenu_QuitButtonIsWiredSoTheBrowserBuildCanHideIt()
+        {
+            yield return SceneManager.LoadSceneAsync(GameScenes.MainMenu, LoadSceneMode.Single);
+
+            int quitButtons = 0;
+            foreach (var button in Object.FindObjectsOfType<UnityEngine.UI.Button>(true))
+            {
+                for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
+                    if (button.onClick.GetPersistentMethodName(i) == "Quit") quitButtons++;
+            }
+            Assert.Greater(quitButtons, 0, "BrowserBuildAdjustments hides buttons whose OnClick calls Quit.");
+        }
     }
 }

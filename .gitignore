@@ -55,3 +55,10 @@ Thumbs.db
 desktop.ini
 *.lnk
 *~
+
+# ---- Browser smoke test (e2e/) ----
+e2e/node_modules/
+e2e/site/
+e2e/screenshots/
+e2e/test-results/
+e2e/playwright-report/

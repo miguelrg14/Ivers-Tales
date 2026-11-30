@@ -3,15 +3,16 @@
 [![CI](https://github.com/miguelrg14/Ivers-Tales/actions/workflows/ci.yml/badge.svg)](https://github.com/miguelrg14/Ivers-Tales/actions/workflows/ci.yml)
 ![Unity](https://img.shields.io/badge/Unity-2022.3_LTS-black?logo=unity)
 ![C#](https://img.shields.io/badge/C%23-9.0-239120?logo=csharp)
-![Platform](https://img.shields.io/badge/platform-Windows-blue)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20WebGL-blue)
 
 **3D dungeon crawler made in Unity by a team of 7 students at UDIT (Madrid), 2023–2024.**
 You play Iver, a small robot cat sent into the gothic kingdom of Diance to recover a
 gem for her owner, using a hammer, a dash and three elemental spells to solve puzzles
 and defeat enemies and bosses.
 
-▶️ **Play the demo on itch.io:** <https://iguanago.itch.io/ivers-tales> ·
-🎬 **Trailer:** <https://www.youtube.com/watch?v=PyGUNLEBmyA>
+- ▶️ **Play in the browser:** <https://miguelrg14.github.io/Ivers-Tales/> (WebGL, desktop browser with keyboard and mouse)
+- 💾 **Windows build:** [Releases](https://github.com/miguelrg14/Ivers-Tales/releases) · [itch.io](https://iguanago.itch.io/ivers-tales)
+- 🎬 **Trailer:** <https://www.youtube.com/watch?v=PyGUNLEBmyA>
 
 | | |
 |---|---|
@@ -90,14 +91,18 @@ The demo has a main menu, two levels with their bosses and a credits screen.
 | [`IversTales/Assets/ThirdParty`](IversTales/Assets/ThirdParty) | Third-party packages (see [Licence](#licence)) |
 | [`src/IversTales.Core`](src/IversTales.Core) | .NET project that compiles the Core sources outside Unity |
 | [`tests/IversTales.Core.Tests`](tests/IversTales.Core.Tests) | xUnit tests for the Core library |
+| [`e2e/`](e2e) | Playwright test that plays the WebGL build in a headless browser |
+| [`.github/workflows/`](.github/workflows) | CI, GitHub Pages deployment and tagged releases |
 | [`docs/`](docs) | Production and business documentation |
 | [`source-assets/`](source-assets) | Source files that are not imported by Unity (FL Studio project for a social media post) |
 
 ## Running the project
 
 ### Play
-Download the Windows build from [itch.io](https://iguanago.itch.io/ivers-tales), or from
-the [Releases](https://github.com/miguelrg14/Ivers-Tales/releases) page when available.
+Play it in the browser at <https://miguelrg14.github.io/Ivers-Tales/>, or download the
+Windows build (or the WebGL build to host yourself) from the
+[Releases](https://github.com/miguelrg14/Ivers-Tales/releases) page or
+[itch.io](https://iguanago.itch.io/ivers-tales).
 
 ### Open in Unity
 1. Clone the repository (about 0.5 GB; no Git LFS needed):
@@ -114,6 +119,14 @@ dotnet test IversTales.sln
 ```
 Unity tests: *Window → General → Test Runner*, then run the **EditMode** and
 **PlayMode** suites.
+
+Browser test (Node 20): build WebGL from Unity into `e2e/site`, then
+```bash
+cd e2e
+npm ci
+npx playwright install chromium
+npx playwright test
+```
 
 ## Design notes
 
@@ -154,7 +167,8 @@ agents with movement prediction for ranged enemies, and a hierarchical state mac
 |---|---|---|
 | Core unit tests (xUnit, 85 cases) | `tests/IversTales.Core.Tests` | Volume conversion and persistence, graphics settings, pause menu transitions, player health, occlusion tracking, sound registry, scene flow, cooldown |
 | Edit mode (Unity) | `Assets/_Project/Tests/EditMode` | Build settings contain the four scenes; no missing scripts in scenes or prefabs; mixers expose the volume parameters |
-| Play mode (Unity) | `Assets/_Project/Tests/PlayMode` | Every scene loads and runs for two seconds without errors; saved volume is applied when the menu loads |
+| Play mode (Unity) | `Assets/_Project/Tests/PlayMode` | Every scene loads and runs for two seconds without errors; saved volume is applied when the menu loads; the scene-ready message the browser test waits for is logged |
+| Browser (Playwright) | `e2e/tests/smoke.spec.js` | The WebGL build loads in headless Chromium, renders the main menu, starts level 1 and logs no errors |
 
 Several tests are regression tests for bugs found in the original build (see below).
 
@@ -162,10 +176,11 @@ Several tests are regression tests for bugs found in the original build (see bel
 
 - **CI** (`.github/workflows/ci.yml`) – on every push: builds the solution and runs the
   core tests. If the Unity licence secrets are configured it also runs the Unity edit
-  mode and play mode tests with [GameCI](https://game-ci.com) and builds the Windows
-  player (artifact `IversTales-Windows`).
-- **Release** (`.github/workflows/release.yml`) – pushing a tag such as `v1.0.0` builds
-  the Windows player and publishes it as a GitHub release.
+  mode and play mode tests with [GameCI](https://game-ci.com), builds WebGL, plays the
+  build in headless Chromium (screenshots are uploaded as the `e2e-screenshots`
+  artifact) and, on `main`, deploys it to GitHub Pages.
+- **Release** (`.github/workflows/release.yml`) – pushing a tag such as `v1.1.0` builds
+  the Windows and WebGL players and publishes both as zip files in a GitHub release.
 
 The Unity jobs need three repository secrets: `UNITY_LICENSE`, `UNITY_EMAIL` and
 `UNITY_PASSWORD` (see the [GameCI activation guide](https://game-ci.com/docs/github/activation)).

@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -55,14 +59,15 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Unity jobs skipped::Add the UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD secrets to run the Unity tests and the Windows build (see README)."
+            echo "::notice title=Unity jobs skipped::Add the UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD secrets to run the Unity tests, the WebGL build and the browser test (see README)."
           fi
 
-  unity:
-    name: Unity tests + Windows build
+  unity-tests:
+    name: Unity tests (edit mode + play mode)
     needs: [core, unity-secrets]
     if: needs.unity-secrets.outputs.available == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     permissions:
       contents: read
       checks: write   # unity-test-runner publishes the test report as a check run
@@ -71,33 +76,154 @@ jobs:
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
     steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: false
+          haskell: true
+          large-packages: false
+
       - uses: actions/checkout@v4
 
       - name: Cache Unity Library
         uses: actions/cache@v4
         with:
           path: IversTales/Library
-          key: library-${{ hashFiles('IversTales/Assets/**', 'IversTales/Packages/**', 'IversTales/ProjectSettings/**') }}
-          restore-keys: library-
+          key: library-test-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
+          restore-keys: |
+            library-test-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-
+            library-test-
 
       - name: Edit mode and play mode tests
+        id: tests
         uses: game-ci/unity-test-runner@v4
         with:
           projectPath: IversTales
           testMode: all
+          artifactsPath: unity-test-results
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           checkName: Unity test results
 
-      - name: Build for Windows
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-test-results
+          path: ${{ steps.tests.outputs.artifactsPath }}
+
+  build-webgl:
+    name: Build WebGL
+    needs: unity-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+
+      - uses: actions/checkout@v4
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: IversTales/Library
+          key: library-webgl-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
+          restore-keys: |
+            library-webgl-${{ hashFiles('IversTales/Packages/packages-lock.json', 'IversTales/ProjectSettings/ProjectVersion.txt') }}-
+            library-webgl-
+
+      - name: Build
         uses: game-ci/unity-builder@v4
         with:
           projectPath: IversTales
-          targetPlatform: StandaloneWindows64
+          targetPlatform: WebGL
           buildName: IversTales
-          # The test step leaves coverage/artifact files in the workspace.
-          allowDirtyBuild: true
+          buildsPath: build
+          versioning: None
 
-      - uses: actions/upload-artifact@v4
+      - name: Build size
+        run: du -ah build/WebGL/IversTales | sort -h | tail -8
+
+      - name: Upload WebGL build
+        uses: actions/upload-artifact@v4
         with:
-          name: IversTales-Windows
-          path: build/StandaloneWindows64
+          name: webgl-build
+          path: build/WebGL/IversTales
+          if-no-files-found: error
+
+  e2e:
+    name: Browser smoke test
+    needs: build-webgl
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download WebGL build
+        uses: actions/download-artifact@v4
+        with:
+          name: webgl-build
+          path: e2e/site
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Play the game in headless Chromium
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: |
+            e2e/screenshots
+            e2e/test-results
+            e2e/playwright-report
+
+  deploy-pages:
+    name: Deploy to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: e2e
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download WebGL build
+        uses: actions/download-artifact@v4
+        with:
+          name: webgl-build
+          path: site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
