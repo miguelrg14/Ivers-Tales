@@ -8,7 +8,7 @@ module.exports = defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://127.0.0.1:8080',
-    viewport: { width: 1280, height: 720 },
+    viewport: { width: 640, height: 360 },
     trace: 'retain-on-failure',
     launchOptions: {
       // Software WebGL so the game renders on a runner without a GPU.

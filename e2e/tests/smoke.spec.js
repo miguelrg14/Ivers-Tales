@@ -86,13 +86,17 @@ test('the WebGL build boots, shows the main menu and starts level 1', async ({ p
 
   if (process.env.E2E_DEBUG) {
     console.log(asciiThumbnail(menu));
-    for (let t = 0; t < 6; t++) {
+    const fps = await page.evaluate(() => new Promise((resolve) => {
+      let n = 0; const t0 = performance.now();
+      const tick = () => { n++; if (performance.now() - t0 < 20000) requestAnimationFrame(tick); else resolve(n / 20); };
+      requestAnimationFrame(tick);
+    }));
+    console.log(`--- rAF frames per second in level 1: ${fps}`);
+    for (let t = 0; t < 4; t++) {
+      const t0 = Date.now();
       const shot = await canvas.screenshot();
-      console.log(`--- level frame ${t} colours=${distinctColours(shot)}`);
+      console.log(`--- level frame ${t} colours=${distinctColours(shot)} took ${Date.now() - t0} ms`);
       console.log(asciiThumbnail(shot));
-      const page_ = await page.screenshot();
-      console.log(`--- full page colours=${distinctColours(page_)}`);
-      await page.waitForTimeout(5000);
     }
     console.log('ERRORS:\n' + errors.join('\n'));
   }
