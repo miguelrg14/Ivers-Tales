@@ -14,6 +14,12 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # The project is edited with 2022.3.11f1, but CI builds with the patched
+  # 2022.3.62f2: it fixes CVE-2025-59489 in the published builds, and the Unity
+  # Personal licence activation on CI did not grant a seat for 2022.3.11f1.
+  CI_UNITY_VERSION: 2022.3.62f2
+
 jobs:
   unity-secrets:
     name: Check Unity licence
@@ -72,6 +78,7 @@ jobs:
         uses: game-ci/unity-test-runner@v4
         with:
           projectPath: IversTales
+          unityVersion: ${{ env.CI_UNITY_VERSION }}
           testMode: all
           artifactsPath: unity-test-results
           githubToken: ${{ secrets.GITHUB_TOKEN }}
@@ -118,6 +125,7 @@ jobs:
         uses: game-ci/unity-builder@v4
         with:
           projectPath: IversTales
+          unityVersion: ${{ env.CI_UNITY_VERSION }}
           targetPlatform: WebGL
           buildName: IversTales
           buildsPath: build
