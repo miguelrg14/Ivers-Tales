@@ -13,7 +13,16 @@ and defeat enemies and bosses.
 - ▶️ **Play in the browser:** <https://miguelrg14.github.io/Ivers-Tales/> (WebGL, desktop browser with keyboard and mouse)
   — on a slow computer, open <https://miguelrg14.github.io/Ivers-Tales/?graphics=low> (half render scale, no shadows)
 - 💾 **Windows build:** [Releases](https://github.com/miguelrg14/Ivers-Tales/releases) · [itch.io](https://iguanago.itch.io/ivers-tales)
-- 🎬 **Trailer:** <https://www.youtube.com/watch?v=PyGUNLEBmyA>
+- 🎬 **Trailers:** see below · [original trailer](https://www.youtube.com/watch?v=PyGUNLEBmyA)
+
+### Trailers
+
+| | |
+|---|---|
+| [![Iver's Tales trailer](https://img.youtube.com/vi/tyXA4DVSutY/hqdefault.jpg)](https://www.youtube.com/watch?v=tyXA4DVSutY) | [![Iver's Tales trailer](https://img.youtube.com/vi/MaFjHQh38OQ/hqdefault.jpg)](https://www.youtube.com/watch?v=MaFjHQh38OQ) |
+| ▶️ [Watch on YouTube](https://www.youtube.com/watch?v=tyXA4DVSutY) | ▶️ [Watch on YouTube](https://www.youtube.com/watch?v=MaFjHQh38OQ) |
+
+### Screenshots
 
 | | |
 |---|---|
