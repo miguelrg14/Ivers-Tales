@@ -1,0 +1,31 @@
+name: E2E debug (temporary)
+on:
+  push:
+    branches: ["debug/e2e"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: webgl-build
+          path: e2e/site
+          run-id: 46327212367
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - working-directory: e2e
+        env:
+          E2E_VERBOSE: "1"
+          E2E_DEBUG: "1"
+        run: npx playwright test --retries 0

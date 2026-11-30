@@ -5,6 +5,24 @@ const { PNG } = require('pngjs');
 
 const SCREENSHOTS = path.join(__dirname, '..', 'screenshots');
 
+/** Debug helper: prints a coarse ASCII thumbnail of a screenshot to the log. */
+function asciiThumbnail(pngBuffer, cols = 80, rows = 24) {
+  const png = PNG.sync.read(pngBuffer);
+  const ramp = ' .:-=+*#%@';
+  let out = '';
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const px = Math.floor((x + 0.5) * png.width / cols), py = Math.floor((y + 0.5) * png.height / rows);
+      const i = (py * png.width + px) * 4;
+      const l = (png.data[i] * 0.3 + png.data[i + 1] * 0.59 + png.data[i + 2] * 0.11) / 255;
+      out += ramp[Math.min(ramp.length - 1, Math.floor(l * ramp.length))];
+    }
+    out += '\n';
+  }
+  const c = (png.data[0] + ',' + png.data[1] + ',' + png.data[2] + ',' + png.data[3]);
+  return out + `first pixel rgba=${c}`;
+}
+
 /** Number of distinct (coarsely quantised) colours: a blank canvas has one or two. */
 function distinctColours(pngBuffer) {
   const png = PNG.sync.read(pngBuffer);
@@ -65,6 +83,19 @@ test('the WebGL build boots, shows the main menu and starts level 1', async ({ p
   await page.evaluate(() => window.unityInstance.SendMessage('UI_MainMenu_Manager', 'Play'));
   await levelReady;
   await page.waitForTimeout(8000);
+
+  if (process.env.E2E_DEBUG) {
+    console.log(asciiThumbnail(menu));
+    for (let t = 0; t < 6; t++) {
+      const shot = await canvas.screenshot();
+      console.log(`--- level frame ${t} colours=${distinctColours(shot)}`);
+      console.log(asciiThumbnail(shot));
+      const page_ = await page.screenshot();
+      console.log(`--- full page colours=${distinctColours(page_)}`);
+      await page.waitForTimeout(5000);
+    }
+    console.log('ERRORS:\n' + errors.join('\n'));
+  }
 
   const level = await canvas.screenshot({ path: path.join(SCREENSHOTS, 'level-1.png') });
   expect(distinctColours(level), 'level 1 should render').toBeGreaterThan(40);
