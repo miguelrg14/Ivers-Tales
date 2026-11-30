@@ -16,4 +16,5 @@ public sealed class PlayerPrefsSettingsStore : ISettingsStore
     public int GetInt(string key, int defaultValue) => PlayerPrefs.GetInt(key, defaultValue);
     public void SetFloat(string key, float value) => PlayerPrefs.SetFloat(key, value);
     public void SetInt(string key, int value) => PlayerPrefs.SetInt(key, value);
+    public void DeleteKey(string key) => PlayerPrefs.DeleteKey(key);
 }
